@@ -895,10 +895,20 @@ const Quotes = {
                 dropdown.style.overflowY = 'auto';
                 dropdown.style.zIndex = '50';
 
+                const digitado = inputCustomer.value.trim();
+                const resumo = digitado.length > 28 ? digitado.slice(0, 28) + '\u2026' : digitado;
+                // Atalho para cadastrar sem sair do orçamento (nome/telefone já digitado vai pré-preenchido)
+                const btnCadastrar = (rotulo) => `
+                        <button type="button" id="btn-dropdown-new-customer" class="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-primary hover:bg-surface-variant transition-colors border-t border-outline-variant/20">
+                            <span class="material-symbols-outlined text-[18px]">person_add</span> ${rotulo}
+                        </button>`;
+
                 if (!customers.length) {
-                    dropdown.innerHTML = `<div class="px-4 py-3 text-sm text-outline italic">Nenhum cliente cadastrado — use "Novo Cliente".</div>`;
+                    dropdown.innerHTML = `<div class="px-4 py-3 text-sm text-outline italic">Nenhum cliente cadastrado ainda.</div>`
+                        + btnCadastrar(digitado ? `Cadastrar "${esc(resumo)}"` : 'Cadastrar cliente');
                 } else if (!matches.length) {
-                    dropdown.innerHTML = `<div class="px-4 py-3 text-sm text-outline italic">Nenhum cliente encontrado para "${esc(inputCustomer.value.trim())}"</div>`;
+                    dropdown.innerHTML = `<div class="px-4 py-3 text-sm text-outline italic">Nenhum cliente encontrado para "${esc(digitado)}"</div>`
+                        + btnCadastrar(digitado ? `Cadastrar "${esc(resumo)}"` : 'Cadastrar cliente');
                 } else {
                     dropdown.innerHTML = `
                         <div class="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-outline border-b border-outline-variant/10">
@@ -939,6 +949,13 @@ const Quotes = {
 
             // Seleção de cliente (listener único delegado, em vez de um por linha a cada tecla)
             dropdown.addEventListener('click', (e) => {
+                // Atalho "Cadastrar cliente" do estado vazio
+                if (e.target.closest('#btn-dropdown-new-customer')) {
+                    e.preventDefault();
+                    dropdown.classList.add('hidden');
+                    openModal(inputCustomer.value.trim());
+                    return;
+                }
                 const row = e.target.closest('div[data-id]');
                 if (!row) return;
                 const selected = (DB.get('customers') || []).find(c => String(c.id) === String(row.dataset.id));
@@ -967,15 +984,26 @@ const Quotes = {
         const btnCloseModal = container.querySelector('#close-quote-customer-modal');
         const btnCancelModal = container.querySelector('#btn-cancel-quote-customer');
 
-        const openModal = () => {
+        const openModal = (prefill = '') => {
             form.reset();
+            const termo = String(prefill || '').trim();
+            const campoNome = container.querySelector('#qc-name');
+            const campoFone = container.querySelector('#qc-phone');
+            // Se o que foi digitado parece telefone/documento, vai no campo certo
+            const soDigitos = termo.replace(/\D/g, '');
+            const pareceNumero = termo.length > 0 && soDigitos.length >= 3 && !/[a-zA-Z\u00C0-\u00ff]/.test(termo);
+            if (pareceNumero) { if (campoFone) campoFone.value = termo; }
+            else if (campoNome) campoNome.value = termo;
+            // Reaproveita o WhatsApp já digitado no orçamento
+            if (campoFone && !campoFone.value && inputWhatsapp && inputWhatsapp.value.trim()) campoFone.value = inputWhatsapp.value.trim();
             modal.classList.remove('hidden');
+            setTimeout(() => { (campoNome && !campoNome.value ? campoNome : campoFone)?.focus(); }, 50);
         };
         bindCepLookup(container.querySelector('#qc-cep'), container.querySelector('#qc-address'));
 
         const closeModal = () => modal.classList.add('hidden');
 
-        btnNewCustomer?.addEventListener('click', openModal);
+        btnNewCustomer?.addEventListener('click', () => openModal(inputCustomer ? inputCustomer.value.trim() : ''));
         btnCloseModal?.addEventListener('click', closeModal);
         btnCancelModal?.addEventListener('click', closeModal);
 
@@ -998,8 +1026,12 @@ const Quotes = {
             // Set input values to the newly created customer
             const inputCustomer = container.querySelector('#input-customer');
             const inputWhatsapp = container.querySelector('#input-whatsapp');
-            if (inputCustomer) inputCustomer.value = newCustomer.name;
+            if (inputCustomer) {
+                inputCustomer.value = newCustomer.name;
+                inputCustomer.dataset.customerId = newCustomer.id;   // vincula o orçamento ao cliente criado
+            }
             if (inputWhatsapp) inputWhatsapp.value = newCustomer.phone;
+            container.querySelector('#customer-dropdown')?.classList.add('hidden');
             
             App.toast('Cliente adicionado com sucesso!', 'success');
             closeModal();
