@@ -9,6 +9,7 @@ import FollowUp, { STALE_DAYS } from '../followup.js';
 import PriceTiers from '../price-tiers.js';
 import Pix from '../pix.js';
 import Files from '../files.js';
+import QuickSale from '../quick-sale.js';
 
 const Quotes = {
     currentItems: [],
@@ -31,7 +32,11 @@ const Quotes = {
                     <span class="material-symbols-outlined">arrow_back</span>
                 </button>
                 <h2 id="quote-title" class="text-headline-xl font-headline-xl text-on-surface">Novo Orçamento</h2>
-                <button id="btn-drafts" type="button" class="ml-auto px-4 py-2 rounded-lg bg-white border border-outline-variant/50 text-primary font-label-md text-label-md hover:border-primary transition-colors flex items-center gap-2">
+                <button id="btn-quick-sale" type="button" class="ml-auto px-4 py-2 rounded-lg bg-white border border-outline-variant/50 text-primary font-label-md text-label-md hover:border-primary transition-colors flex items-center gap-2" title="Venda rápida de balcão, sem cadastrar o cliente">
+                    <span class="material-symbols-outlined text-[18px]">point_of_sale</span>
+                    Venda avulsa
+                </button>
+                <button id="btn-drafts" type="button" class="px-4 py-2 rounded-lg bg-white border border-outline-variant/50 text-primary font-label-md text-label-md hover:border-primary transition-colors flex items-center gap-2">
                     <span class="material-symbols-outlined text-[18px]">folder_open</span>
                     Orçamentos salvos <span id="drafts-count" class="px-1.5 py-0.5 rounded-md bg-surface-variant text-[11px] font-black">0</span>
                 </button>
@@ -1324,6 +1329,7 @@ const Quotes = {
         };
 
         container.querySelector('#btn-drafts')?.addEventListener('click', () => Quotes.openDrafts(container));
+        container.querySelector('#btn-quick-sale')?.addEventListener('click', () => QuickSale.open(() => App.navigateTo('vendas')));
         Quotes.setTitle(container);
 
         container.querySelector('#btn-generate')?.addEventListener('click', () => {

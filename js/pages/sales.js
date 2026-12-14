@@ -5,6 +5,7 @@ import QuotePDF from '../pdf.js';
 import Payments from '../payments.js';
 import OrderDetails from '../order-details.js';
 import Stock from '../stock.js';
+import QuickSale from '../quick-sale.js';
 
 const isCanceled = (o) => o.status === 'Cancelado';
 const isDone = (o) => /Conclu|Pronto|Entregue/i.test(String(o.status || ''));
@@ -35,10 +36,16 @@ const Sales = {
                         <h2 class="text-3xl font-black text-slate-800">Vendas e Pedidos</h2>
                         <p class="text-slate-500 font-medium">Gerencie suas vendas concluídas e pedidos em andamento.</p>
                     </div>
-                    <button id="btn-sales-new-sale" class="btn-primary flex items-center gap-2">
-                        <span class="material-symbols-outlined text-[20px]">add</span>
-                        Nova Venda
-                    </button>
+                    <div class="flex flex-wrap gap-2">
+                        <button id="btn-sales-quick-sale" class="btn-ghost flex items-center gap-2" title="Venda rápida de balcão, sem cadastrar o cliente">
+                            <span class="material-symbols-outlined text-[20px]">point_of_sale</span>
+                            Venda Avulsa
+                        </button>
+                        <button id="btn-sales-new-sale" class="btn-primary flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[20px]">add</span>
+                            Nova Venda
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Abas de status -->
@@ -83,6 +90,7 @@ const Sales = {
                                         </td>
                                         <td class="px-6 py-4">
                                             <p class="text-sm font-bold text-slate-700">${esc(customers.find(c => c.id === order.customerId)?.name || order.customerName || 'Cliente sem cadastro')}</p>
+                                            ${order.walkIn ? `<span class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-black uppercase">Avulsa</span>` : ''}
                                         </td>
                                         <td class="px-6 py-4">
                                             <p class="text-sm text-slate-500 font-medium">${esc(order.productName)}</p>
@@ -142,6 +150,9 @@ const Sales = {
 
             const btn = document.getElementById('btn-sales-new-sale');
             if (btn) btn.onclick = () => import('../app.js').then(m => m.default.navigateTo('orcamentos'));
+
+            const quick = document.getElementById('btn-sales-quick-sale');
+            if (quick) quick.onclick = () => QuickSale.open(() => Sales.render(container));
 
             // Handlers Globais
             window.viewOrder = (id) => OrderDetails.open(id, () => Sales.render(container));
