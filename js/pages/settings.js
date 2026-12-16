@@ -1,6 +1,7 @@
 import DB from '../db.js';
 import { esc } from '../utils.js';
 import Files from '../files.js';
+import { DEFAULT_READY_TEMPLATE, READY_TEMPLATE_VARS } from '../ready-notice.js';
 
 const Settings = {
     currentTab: 'profile',
@@ -182,6 +183,24 @@ const Settings = {
                                         </div>
                                     </div>
 
+                                    <div class="col-span-1 md:col-span-2 pt-6 mt-6 border-t border-dashed border-slate-200">
+                                        <h3 class="text-lg font-black mb-2 flex items-center gap-2 text-slate-800">
+                                            <span class="material-symbols-outlined text-primary">chat</span>
+                                            Mensagens do WhatsApp
+                                        </h3>
+                                        <p class="text-xs text-slate-500 mb-5">O texto que abre quando você avisa o cliente. Ainda dá para mexer em cada mensagem antes de enviar.</p>
+                                        <div class="flex items-center justify-between gap-2 mb-1">
+                                            <label for="ready-msg-template" class="text-xs font-black text-slate-400 uppercase block !mb-0">Aviso de pedido pronto</label>
+                                            <button type="button" id="btn-ready-tpl-reset" class="text-[11px] font-bold text-slate-400 hover:text-primary">Voltar ao texto padrão</button>
+                                        </div>
+                                        <textarea id="ready-msg-template" name="readyMsgTemplate" spellcheck="false" class="w-full h-64 resize-y" style="font-size:14px; line-height:1.5;">${esc(String(profile.readyMsgTemplate || '').trim() || DEFAULT_READY_TEMPLATE)}</textarea>
+                                        <p class="text-[11px] text-slate-400 mt-2 mb-2">Clique para inserir onde está o cursor. O que estiver vazio some sozinho (sem endereço, a linha do endereço não vai; pedido já pago, o Pix não vai).</p>
+                                        <div class="flex flex-wrap gap-2">
+                                            ${READY_TEMPLATE_VARS.map(([k, label]) => `
+                                                <button type="button" data-tpl-var="${k}" title="${esc(label)}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-primary text-xs font-bold text-slate-600">{${k}} <span class="font-medium text-slate-400">${esc(label.split(' (')[0])}</span></button>`).join('')}
+                                        </div>
+                                    </div>
+
                                     <div class="col-span-1 md:col-span-2 pt-8 flex justify-end">
                                         <button type="submit" class="btn-primary px-12 py-3 rounded-2xl shadow-lg shadow-indigo-200">
                                             Salvar Alterações
@@ -346,6 +365,21 @@ const Settings = {
             }
         });
 
+        // Modelo do aviso de pedido pronto: atalhos de variáveis + voltar ao padrão
+        const tplArea = document.getElementById('ready-msg-template');
+        document.querySelectorAll('[data-tpl-var]').forEach(b => b.addEventListener('click', () => {
+            const ins = `{${b.dataset.tplVar}}`;
+            const { selectionStart: s, selectionEnd: f, value } = tplArea;
+            tplArea.value = value.slice(0, s) + ins + value.slice(f);
+            tplArea.focus();
+            tplArea.selectionStart = tplArea.selectionEnd = s + ins.length;
+        }));
+        document.getElementById('btn-ready-tpl-reset')?.addEventListener('click', () => {
+            tplArea.value = DEFAULT_READY_TEMPLATE;
+            tplArea.focus();
+            toastMsg('Texto padrão de volta. Clique em Salvar Alterações para guardar.');
+        });
+
         // Profile Form
         const formProfile = document.getElementById('form-shop-profile');
         if (formProfile) {
@@ -353,7 +387,10 @@ const Settings = {
                 e.preventDefault();
                 const formData = new FormData(formProfile);
                 const data = Object.fromEntries(formData.entries());
-                
+                // Igual ao padrão (ou vazio) = guarda vazio, para seguir o padrão do sistema
+                const tpl = String(data.readyMsgTemplate || '').replace(/\r\n/g, '\n').trim();
+                data.readyMsgTemplate = tpl === DEFAULT_READY_TEMPLATE ? '' : tpl;
+
                 // Keep the existing logo link for now
                 const currentProfile = DB.get('shop_profile') || {};
                 const updatedProfile = { ...currentProfile, ...data };
