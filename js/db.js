@@ -111,6 +111,27 @@ const DB = {
         DB.scheduleFlush();
     },
 
+    /**
+     * Cópia de segurança: tudo que o sistema guarda (clientes, produtos,
+     * orçamentos, pedidos, financeiro, estoque, recibos, encomendas e perfil).
+     * Antes tenta trazer a versão mais nova da nuvem. Arquivos e fotos não vão
+     * (ficam no Storage); só os links/nomes deles.
+     */
+    exportAll: async () => {
+        try { await DB.syncFromCloud(); } catch (e) { console.warn('Backup com dados locais (nuvem indisponível):', e); }
+        const tables = {}, settings = {};
+        TABLES.forEach(t => { tables[t] = DB.get(t) || []; });
+        SETTINGS.forEach(k => { settings[k] = DB.get(k); });
+        return {
+            app: 'Gestor Gráfico Pro',
+            formatVersion: 1,
+            exportedAt: new Date().toISOString(),
+            counts: Object.fromEntries(TABLES.map(t => [t, tables[t].length])),
+            tables,
+            settings
+        };
+    },
+
     pendingCount: () =>
         Object.values(getPending()).reduce((n, t) => n + Object.keys(t).length, 0),
 

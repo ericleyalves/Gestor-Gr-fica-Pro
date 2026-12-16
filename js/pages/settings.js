@@ -86,6 +86,27 @@ const Settings = {
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- Backup -->
+                            <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+                                <h3 class="text-lg font-black mb-2 flex items-center gap-2 text-slate-800">
+                                    <span class="material-symbols-outlined text-primary">backup</span>
+                                    Cópia de segurança
+                                </h3>
+                                <p class="text-xs text-slate-500 leading-relaxed mb-4">Baixa um arquivo com clientes, produtos, orçamentos, pedidos, financeiro, estoque, recibos, encomendas e o perfil da gráfica. Guarde no Google Drive ou num pendrive.</p>
+                                ${(() => {
+                                    const last = localStorage.getItem('ggp__last_backup');
+                                    if (!last) return `<p class="text-[11px] font-bold mb-3" style="color:#B45309;">Nenhuma cópia baixada neste aparelho ainda.</p>`;
+                                    const days = Math.floor((Date.now() - new Date(last)) / 86400000);
+                                    const when = new Date(last).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                                    return `<p class="text-[11px] font-bold mb-3" style="color:${days > 30 ? '#B45309' : '#047857'};">Última cópia neste aparelho: ${when}${days > 30 ? ` (há ${days} dias, vale baixar outra)` : ''}</p>`;
+                                })()}
+                                <button type="button" id="btn-backup" class="btn-primary w-full justify-center py-3 rounded-2xl">
+                                    <span class="material-symbols-outlined">download</span>
+                                    Baixar backup
+                                </button>
+                                <p class="text-[11px] text-slate-400 mt-3">Fotos e arquivos de corte continuam na nuvem; o backup guarda só os nomes e links deles.</p>
+                            </div>
                         </div>
 
                         <!-- Right Column: Forms -->
@@ -362,6 +383,33 @@ const Settings = {
             } catch (e) {
                 console.error(e);
                 toastMsg('Não foi possível ler as cores da logo.', 'error');
+            }
+        });
+
+        // Cópia de segurança: baixa um .json com tudo
+        document.getElementById('btn-backup')?.addEventListener('click', async (e) => {
+            const btn = e.currentTarget;
+            const label = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="material-symbols-outlined animate-spin">progress_activity</span> Preparando...`;
+            try {
+                const data = await DB.exportAll();
+                const stamp = new Date().toLocaleDateString('sv-SE');   // AAAA-MM-DD
+                const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `Backup Gestor Grafico ${stamp}.json`;
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+                localStorage.setItem('ggp__last_backup', data.exportedAt);
+                const c = data.counts;
+                toastMsg(`Backup baixado: ${c.customers} clientes, ${c.orders} pedidos, ${c.quotes} orçamentos, ${c.products} produtos.`, 'success');
+                Settings.render(container);
+            } catch (err) {
+                console.error(err);
+                toastMsg('Não foi possível gerar o backup: ' + (err.message || 'erro'), 'error');
+                btn.disabled = false;
+                btn.innerHTML = label;
             }
         });
 
